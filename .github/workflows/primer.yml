@@ -30,9 +30,9 @@ jobs:
           python-version-file: ".python-version"
 
       - name: Install uv
-        uses: astral-sh/setup-uv@v10.4.0
+        uses: astral-sh/setup-uv@v10.4.1
         with:
-          version: "0.13.10"
+          version: "0.13.11"
           enable-cache: true
 
       - name: Install python dependencies
