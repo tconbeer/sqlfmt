@@ -655,3 +655,31 @@ def test_handle_reserved_keywords(default_analyzer: Analyzer) -> None:
     assert explain_name_line.nodes[0].token.type is TokenType.NAME
     assert explain_name_line.nodes[1].token.type is TokenType.DOT
     assert explain_name_line.nodes[2].token.type is TokenType.NAME
+
+
+def test_handle_nonreserved_top_level_keyword_after_cte(
+    default_analyzer: Analyzer,
+) -> None:
+    """
+    Top-level DDL/DML keywords immediately after a CTE's closing paren
+    must exit the WITH context rather than being lexed as names.
+    See https://github.com/tconbeer/sqlfmt/issues/735
+    """
+    source_string = (
+        "with a as (select 1)\n"
+        "update t set x = 1 from a;\n"
+        "with update as (select 1)\n"
+        "select (1) update from update;\n"
+    )
+    query = default_analyzer.parse_query(source_string=source_string)
+    update_line = query.lines[1]
+    assert update_line.nodes[0].token.type is TokenType.DATA
+    assert update_line.depth == (0, 0)
+
+    cte_named_update_line = query.lines[2]
+    assert cte_named_update_line.nodes[1].token.type is TokenType.NAME
+    assert cte_named_update_line.nodes[1].value == "update"
+
+    select_alias_line = query.lines[3]
+    alias_node = [n for n in select_alias_line.nodes if n.value == "update"][0]
+    assert alias_node.token.type is TokenType.NAME
