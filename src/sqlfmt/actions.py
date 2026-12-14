@@ -353,6 +353,21 @@ def handle_reserved_keyword(
     action(analyzer, source_string, match)
 
 
+def _is_after_cte(previous_node: Optional[Node], open_brackets: List[Node]) -> bool:
+    """
+    Returns True iff open_brackets is inside a WITH clause immediately after a
+    CTE's closing parenthesis.
+    """
+    prev_token, _ = get_previous_token(previous_node)
+    return (
+        bool(open_brackets)
+        and open_brackets[-1].is_unterm_keyword
+        and open_brackets[-1].value in ("with", "with recursive")
+        and prev_token is not None
+        and prev_token.type is TokenType.BRACKET_CLOSE
+    )
+
+
 def handle_nonreserved_top_level_keyword(
     analyzer: "Analyzer",
     source_string: str,
@@ -360,8 +375,9 @@ def handle_nonreserved_top_level_keyword(
     action: Callable[["Analyzer", str, re.Match], None],
 ) -> None:
     """
-    Checks to see if we're at depth 0 (assuming this is a name); if so, then take the
-    passed action, otherwise lex it as a name.
+    Checks to see if we're at depth 0 (or immediately following a CTE's closing
+    parenthesis inside a WITH clause); if so, then take the passed action,
+    otherwise lex it as a name.
 
     For example, this allows us to lex these differently:
     explain select 1;
@@ -371,7 +387,9 @@ def handle_nonreserved_top_level_keyword(
     node = analyzer.node_manager.create_node(
         token=token, previous_node=analyzer.previous_node
     )
-    if node.depth[0] > 0:
+    if node.depth[0] > 0 and not _is_after_cte(
+        analyzer.previous_node, node.open_brackets
+    ):
         analyzer.node_buffer.append(node)
         analyzer.pos = token.epos
     else:
@@ -383,14 +401,43 @@ def handle_nonreserved_top_level_keyword(
 def lex_ruleset(
     analyzer: "Analyzer",
     source_string: str,
-    _: re.Match,
+    match: re.Match,
     new_ruleset: List["Rule"],
+    reset_cte_depth: bool = False,
 ) -> None:
     """
     Makes a nested call to analyzer.lex, with the new ruleset activated.
     """
+    reset_cte = (
+        reset_cte_depth
+        and analyzer.previous_node is not None
+        and _is_after_cte(analyzer.previous_node, analyzer.previous_node.open_brackets)
+    )
+    if reset_cte and analyzer.node_buffer:
+        # Flush the CTE closing line so an unformatted statement (DATA) starts
+        # on its own line without inheriting horizontal separator whitespace.
+        line = Line.from_nodes(
+            previous_node=analyzer.previous_line_node,
+            nodes=analyzer.node_buffer,
+            comments=analyzer.comment_buffer,
+        )
+        analyzer.node_manager.append_newline(line)
+        analyzer.line_buffer.append(line)
+        analyzer.node_buffer = []
+        analyzer.comment_buffer = []
+        analyzer.pos = match.start(1)
+
     analyzer.push_rules(new_ruleset)
     try:
+        if reset_cte:
+            analyzer.lex_one(source_string)
+            if (
+                analyzer.node_buffer
+                and analyzer.node_buffer[-1].open_brackets
+                and analyzer.node_buffer[-1].open_brackets[-1].value
+                in ("with", "with recursive")
+            ):
+                analyzer.node_buffer[-1].open_brackets.pop()
         analyzer.lex(source_string)
     except StopRulesetLexing:
         analyzer.pop_rules()

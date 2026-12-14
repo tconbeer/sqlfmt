@@ -482,3 +482,54 @@ def test_read_path_or_stdin_error(tmp_path: Path) -> None:
         _, _, _ = _read_path_or_stdin(p, mode)
 
     assert "cp1250" in str(exc_info.value)
+
+
+@pytest.mark.parametrize(
+    "source_string,expected",
+    [
+        (
+            "WITH\n"
+            "    selected_campaign as (\n"
+            "        SELECT id\n"
+            "        FROM campaign\n"
+            "        WHERE id = 123\n"
+            "    )\n"
+            "UPDATE campaign c\n"
+            "SET name = 'test'\n"
+            "FROM selected_campaign sc\n"
+            "WHERE c.id = sc.id;\n",
+            "with selected_campaign as (select id from campaign where id = 123)\n"
+            "UPDATE campaign c\n"
+            "SET name = 'test'\n"
+            "FROM selected_campaign sc\n"
+            "WHERE c.id = sc.id;\n",
+        ),
+        (
+            "with a as (select 1) update t set x = 1 from a;\n",
+            "with a as (select 1)\nupdate t set x = 1 from a;\n",
+        ),
+        (
+            "with a as (select 1) update t set x = 1 from a",
+            "with a as (select 1)\nupdate t set x = 1 from a\n",
+        ),
+        (
+            "with recursive a as (select 1), b as (select 2)\n"
+            "insert into t select * from a;\n"
+            "select 1;\n",
+            "with recursive a as (select 1), b as (select 2)\n"
+            "insert into t select * from a;\n"
+            "select 1\n"
+            ";\n",
+        ),
+    ],
+)
+def test_format_string_cte_with_dml(source_string: str, expected: str) -> None:
+    """
+    CTEs followed by top-level DML (e.g. UPDATE, INSERT) should merge/indent cleanly
+    without corrupting the DML indentation or leaking rule stack state.
+    See https://github.com/tconbeer/sqlfmt/issues/735
+    """
+    mode = Mode()
+    actual = format_string(source_string, mode)
+    assert actual == expected
+    assert format_string(actual, mode) == expected
