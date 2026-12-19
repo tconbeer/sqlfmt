@@ -75,6 +75,13 @@ def test_stdin(sqlfmt_runner: CliRunner) -> None:
     assert results.stdout == "select 1\n"
 
 
+def test_sqlserver_dialect(sqlfmt_runner: CliRunner) -> None:
+    query = "select * from openquery([123.23.54], 'select * from my_table')"
+    result = sqlfmt_runner.invoke(sqlfmt_main, "--dialect sqlserver -", input=query)
+    assert result.exit_code == 0
+    assert result.stdout == query + "\n"
+
+
 def test_preformatted_check(sqlfmt_runner: CliRunner, preformatted_dir: Path) -> None:
     args = f"{preformatted_dir.as_posix()} --check"
     results = sqlfmt_runner.invoke(sqlfmt_main, args=args)
