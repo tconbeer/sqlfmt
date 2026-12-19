@@ -240,3 +240,12 @@ CORE = [
         action=partial(actions.add_node_to_buffer, token_type=TokenType.NAME),
     ),
 ]
+
+
+# SQL Server only. A doubled closing bracket escapes a literal ] in the name.
+BRACKETED_IDENTIFIER = Rule(
+    name="bracketed_identifier",
+    priority=201,
+    pattern=group(r"\[(?:[^\]]|\]\])+\]"),
+    action=partial(actions.add_node_to_buffer, token_type=TokenType.QUOTED_NAME),
+)

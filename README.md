@@ -143,7 +143,9 @@ sqlfmt loves properly-formatted jinja, too.
 
 sqlfmt's rules are simple, which means it does not have to parse every single token in your query. This allows nearly all SQL dialects to be formatted using sqlfmt's default "polyglot" dialect, which requires no configuration.
 
-The exception to this is [ClickHouse](https://docs.sqlfmt.com/dialects/#clickhouse), which is case-sensitive where other dialects are not. To prevent the lowercasing of function names, database identifiers, and aliases, use the `--dialect clickhouse` option when running sqlfmt. For example,
+For SQL Server queries, use `--dialect sqlserver` to preserve bracketed identifiers like `[Order Details]` and `[123.23.54]`. The default dialect treats square brackets as array syntax.
+
+[ClickHouse](https://docs.sqlfmt.com/dialects/#clickhouse) is case-sensitive where other dialects are not. To prevent the lowercasing of function names, database identifiers, and aliases, use the `--dialect clickhouse` option when running sqlfmt. For example,
 
 ```bash
 $ sqlfmt . --dialect clickhouse

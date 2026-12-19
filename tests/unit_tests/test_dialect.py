@@ -3,7 +3,9 @@ from typing import Any
 
 import pytest
 
-from sqlfmt.dialect import ClickHouse, Dialect, Polyglot
+from sqlfmt.api import format_string
+from sqlfmt.dialect import ClickHouse, Dialect, Polyglot, SQLServer
+from sqlfmt.mode import Mode
 from sqlfmt.rules.common import group
 
 
@@ -22,7 +24,7 @@ def test_dialect() -> None:
 
 
 class TestAllDialects:
-    @pytest.fixture(params=[Polyglot, ClickHouse])
+    @pytest.fixture(params=[Polyglot, ClickHouse, SQLServer])
     def dialect(self, request: Any) -> Polyglot:
         d = request.param()
         assert isinstance(d, Polyglot)
@@ -54,3 +56,27 @@ class TestClickHouse:
 
     def test_case_sensitive(self, clickhouse: ClickHouse) -> None:
         assert clickhouse.case_sensitive_names is True
+
+
+@pytest.mark.parametrize(
+    "source,expected",
+    [
+        ("SELECT [123.23.54] FROM [Data]", "select [123.23.54] from [Data]"),
+        (
+            "SELECT [t].[Gross  Sales] AS [Order] FROM [dbo].[Order Details] AS [t]",
+            "select [t].[Gross  Sales] as [Order] from [dbo].[Order Details] as [t]",
+        ),
+        ("SELECT [a]]b], [a[b], [Name]]]", "select [a]]b], [a[b], [Name]]]"),
+    ],
+)
+def test_sqlserver_bracketed_identifiers(source: str, expected: str) -> None:
+    mode = Mode(dialect_name="sqlserver")
+    actual = format_string(source, mode)
+    assert actual == expected + "\n"
+    assert format_string(actual, mode) == actual
+
+
+@pytest.mark.parametrize("dialect", ["polyglot", "clickhouse"])
+def test_array_subscripts(dialect: str) -> None:
+    mode = Mode(dialect_name=dialect)
+    assert format_string("SELECT a[1+2]", mode) == "select a[1 + 2]\n"
