@@ -4,6 +4,10 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Features
+
+- With `--verbose`, sqlfmt now prints `Formatting <path>` to stderr before it reads each file, so progress is visible during long runs ([#384](https://github.com/tconbeer/sqlfmt/issues/384)).
+
 ## [0.32.0] - 2026-08-10
 
 ### Formatting Changes and Bug Fixes
