@@ -290,6 +290,28 @@ def test_run_preformatted(
     assert not any([res.from_cache for res in uncached_run.results])
 
 
+def test_run_verbose_logs_each_file(
+    preformatted_files: List[Path],
+    capsys: pytest.CaptureFixture,
+    reset_cache_mode: Mode,
+) -> None:
+    mode = Mode(verbose=True, single_process=True, reset_cache=True)
+    run(files=preformatted_files, mode=mode)
+    err = capsys.readouterr().err
+    for p in preformatted_files:
+        assert f"Formatting {p}" in err
+
+
+def test_run_not_verbose_does_not_log_files(
+    preformatted_files: List[Path],
+    capsys: pytest.CaptureFixture,
+    reset_cache_mode: Mode,
+) -> None:
+    mode = Mode(single_process=True, reset_cache=True)
+    run(files=preformatted_files, mode=mode)
+    assert "Formatting " not in capsys.readouterr().err
+
+
 def test_run_unformatted(unformatted_files: List[Path], all_output_modes: Mode) -> None:
     files = unformatted_files
     report = run(files=files, mode=all_output_modes)
