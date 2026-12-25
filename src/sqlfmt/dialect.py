@@ -5,6 +5,7 @@ from sqlfmt.analyzer import Analyzer
 from sqlfmt.node_manager import NodeManager
 from sqlfmt.rule import Rule
 from sqlfmt.rules import MAIN
+from sqlfmt.rules.core import BRACKETED_IDENTIFIER
 
 
 class Dialect(ABC):
@@ -52,3 +53,8 @@ class Polyglot(Dialect):
 
 class ClickHouse(Polyglot):
     case_sensitive_names = True
+
+
+class SQLServer(Polyglot):
+    def __init__(self) -> None:
+        self.RULES = [*MAIN, BRACKETED_IDENTIFIER]
