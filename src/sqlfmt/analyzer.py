@@ -58,6 +58,9 @@ class Analyzer:
         self.node_buffer = []
         self.comment_buffer = []
         self.line_buffer = []
+        if self.rule_stack:
+            self.rules = self.rule_stack[0]
+            self.rule_stack = []
         self.pos = 0
 
     def write_buffers_to_query(self, query: Query) -> None:

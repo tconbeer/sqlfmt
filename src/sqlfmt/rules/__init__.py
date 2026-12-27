@@ -386,6 +386,7 @@ MAIN = [
             action=partial(
                 actions.lex_ruleset,
                 new_ruleset=UNSUPPORTED,
+                reset_cte_depth=True,
             ),
         ),
     ),
