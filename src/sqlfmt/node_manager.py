@@ -31,6 +31,19 @@ class NodeManager:
         else:
             prev_token, extra_whitespace = get_previous_token(previous_node)
             prefix = self.whitespace(token, prev_token, extra_whitespace)
+            if (
+                previous_node
+                and previous_node.token.type is TokenType.OPERATOR
+                and previous_node.value in ("+", "-")
+                and token.type in (TokenType.NAME, TokenType.QUOTED_NAME)
+            ):
+                # A sign at the start of a select item belongs to the operand.
+                before_sign, _ = get_previous_token(previous_node.previous_node)
+                if before_sign and (
+                    before_sign.type is TokenType.COMMA
+                    or before_sign.token.lower() == "select"
+                ):
+                    prefix = ""
             value = self.standardize_value(token)
 
         return Node(

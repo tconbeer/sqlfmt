@@ -482,3 +482,10 @@ def test_read_path_or_stdin_error(tmp_path: Path) -> None:
         _, _, _ = _read_path_or_stdin(p, mode)
 
     assert "cp1250" in str(exc_info.value)
+
+@pytest.mark.parametrize("sign", ["-", "+"])
+def test_unary_sign_before_column_name(default_mode: Mode, sign: str) -> None:
+    sql = f"select {sign}amount, {sign}balance, amount {sign} balance from ledger"
+    expected = sql + "\n"
+    assert format_string(sql, default_mode) == expected
+    assert format_string(expected, default_mode) == expected
